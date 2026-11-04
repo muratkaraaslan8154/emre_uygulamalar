@@ -1,0 +1,2320 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Emre Karaaslan Kuranı Kerim Talim Takip Platformu</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- html2pdf.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --bg-main: #1d0724;
+            --bg-gradient: radial-gradient(circle at 50% 0%, #3d1248 0%, #17041d 85%);
+            --panel-bg: rgba(46, 15, 56, 0.82);
+            --panel-border: rgba(186, 104, 200, 0.22);
+            --accent-green: #10b981;
+            --accent-green-glow: rgba(16, 185, 129, 0.4);
+            --gold-accent: #f59e0b;
+            --gold-glow: rgba(245, 158, 11, 0.3);
+            --purple-light: #e9d5ff;
+            --purple-mid: #c084fc;
+            --purple-dark: #3b0747;
+            --text-light: #faf5ff;
+            --text-muted: #a78bfa;
+            --input-bg: rgba(20, 5, 26, 0.7);
+            --danger-color: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            background-image: var(--bg-gradient);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1rem 0.75rem;
+            overflow-x: hidden;
+        }
+
+        /* EKRAN VE SAYFA KİLİTLENDİĞİNDEDİR */
+        body.is-screen-locked {
+            overflow: hidden !important;
+            touch-action: none;
+        }
+
+        body.is-screen-locked .increment-action-row {
+            touch-action: auto;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        /* HEADER & PROFILE */
+        header {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            backdrop-filter: blur(14px);
+            padding: 1.2rem 1.5rem;
+            border-radius: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        .profile-brand {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .avatar-container {
+            position: relative;
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: 3px solid var(--gold-accent);
+            box-shadow: 0 0 15px var(--gold-glow);
+            overflow: hidden;
+            background: var(--purple-dark);
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: transform 0.2s;
+        }
+
+        .avatar-container:hover {
+            transform: scale(1.05);
+        }
+
+        .avatar-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .avatar-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--gold-accent);
+            font-size: 1.6rem;
+            background: linear-gradient(135deg, #320a3a, #1a0420);
+        }
+
+        .avatar-overlay {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            background: rgba(0,0,0,0.6);
+            color: #fff;
+            font-size: 0.65rem;
+            text-align: center;
+            padding: 2px 0;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .avatar-container:hover .avatar-overlay {
+            opacity: 1;
+        }
+
+        .header-title-box {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header-title {
+            font-size: 1.35rem;
+            font-weight: 800;
+            background: linear-gradient(to right, #ffffff, var(--purple-light), var(--gold-accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1.3;
+        }
+
+        .header-subtitle {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 2px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-icon {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid var(--panel-border);
+            color: var(--text-light);
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        .btn-icon:hover {
+            background: rgba(255,255,255,0.15);
+            border-color: var(--gold-accent);
+            color: var(--gold-accent);
+        }
+
+        /* CARD CONTAINERS */
+        .card {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            backdrop-filter: blur(12px);
+            border-radius: 24px;
+            padding: 1.3rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-light);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-title span {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* HISTORICAL SUMMARY BANNER */
+        .history-banner {
+            display: none;
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(192, 132, 252, 0.2));
+            border: 1px solid var(--gold-accent);
+            border-radius: 18px;
+            padding: 12px 18px;
+            margin-top: 10px;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .history-banner-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--gold-accent);
+        }
+
+        .history-banner-stats {
+            display: flex;
+            gap: 12px;
+            font-size: 0.82rem;
+            color: var(--purple-light);
+        }
+
+        /* DROPDOWN CALENDAR STYLES */
+        .calendar-dropdown-container {
+            position: relative;
+            width: 100%;
+            max-width: 380px;
+            margin: 0 auto;
+        }
+
+        .calendar-toggle-btn {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--panel-border);
+            color: var(--text-light);
+            padding: 10px 16px;
+            border-radius: 16px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s ease;
+        }
+
+        .calendar-toggle-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: var(--purple-mid);
+        }
+
+        .calendar-dropdown-menu {
+            display: none;
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            min-width: 300px;
+            max-width: 360px;
+            background: #23082b;
+            border: 1px solid var(--purple-mid);
+            backdrop-filter: blur(18px);
+            border-radius: 20px;
+            padding: 14px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.85);
+            z-index: 500;
+        }
+
+        .calendar-dropdown-menu.open {
+            display: block;
+            animation: fadeInDown 0.2s ease-out;
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translate(-50%, -10px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.8rem;
+        }
+
+        .calendar-month-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--gold-accent);
+        }
+
+        .calendar-nav-btn {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid var(--panel-border);
+            color: var(--text-light);
+            padding: 5px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+        .calendar-nav-btn:hover {
+            background: var(--gold-accent);
+            color: #000;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            text-align: center;
+        }
+
+        .calendar-day-head {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            padding: 2px 0;
+        }
+
+        .calendar-day-cell {
+            padding: 6px 2px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid transparent;
+            position: relative;
+            transition: all 0.2s;
+            min-height: 34px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .calendar-day-cell:hover {
+            background: rgba(255,255,255,0.12);
+            border-color: var(--purple-mid);
+        }
+
+        .calendar-day-cell.today {
+            border-color: var(--gold-accent);
+            color: var(--gold-accent);
+            font-weight: 800;
+        }
+
+        .calendar-day-cell.active-selected {
+            background: var(--purple-mid) !important;
+            color: #000 !important;
+            font-weight: 800;
+        }
+
+        .calendar-day-cell.has-data::after {
+            content: '';
+            width: 4px;
+            height: 4px;
+            background-color: var(--accent-green);
+            border-radius: 50%;
+            position: absolute;
+            bottom: 3px;
+            box-shadow: 0 0 5px var(--accent-green);
+        }
+
+        .calendar-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+        }
+
+        /* INCREMENTER MAIN SECTION */
+        .talim-counter-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+            background: linear-gradient(160deg, rgba(62, 19, 76, 0.9), rgba(28, 6, 35, 0.9));
+            border: 2px solid var(--panel-border);
+            border-radius: 32px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            text-align: center;
+        }
+
+        .inputs-row {
+            display: flex;
+            gap: 16px;
+            width: 100%;
+            max-width: 520px;
+            margin-bottom: 1.5rem;
+            justify-content: center;
+            align-items: flex-end;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .input-group.page-group { flex: 2; }
+        .input-group.repeat-group { flex: 1; }
+
+        .input-label {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--gold-accent);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .page-textbox {
+            width: 100%;
+            background: var(--input-bg);
+            border: 2px solid var(--purple-mid);
+            border-radius: 18px;
+            padding: 12px 10px;
+            font-size: 2rem;
+            font-weight: 900;
+            color: var(--text-light);
+            text-align: center;
+            outline: none;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.8), 0 0 15px rgba(192, 132, 252, 0.15);
+            font-family: 'Plus Jakarta Sans', monospace;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .page-textbox:focus {
+            border-color: var(--gold-accent);
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.8), 0 0 20px var(--gold-glow);
+        }
+
+        /* INCREMENT ROW & LOCK BUTTON STYLES */
+        .increment-action-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            width: 100%;
+            margin: 0.5rem 0 1.2rem 0;
+            position: relative;
+        }
+
+        .btn-lock-toggle {
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            border: 2px solid var(--purple-mid);
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-light);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+            user-select: none;
+        }
+
+        .btn-lock-toggle i {
+            font-size: 1.25rem;
+        }
+
+        .btn-lock-toggle:hover {
+            background: rgba(255, 255, 255, 0.18);
+            border-color: var(--gold-accent);
+            color: var(--gold-accent);
+        }
+
+        .btn-lock-toggle.is-locked {
+            background: linear-gradient(145deg, #f59e0b, #d97706);
+            border-color: #f59e0b;
+            color: #000000;
+            box-shadow: 0 0 25px var(--gold-glow), 0 8px 20px rgba(0,0,0,0.6);
+            animation: pulseLock 2s infinite;
+        }
+
+        @keyframes pulseLock {
+            0% { box-shadow: 0 0 10px var(--gold-glow); }
+            50% { box-shadow: 0 0 25px rgba(245, 158, 11, 0.8); }
+            100% { box-shadow: 0 0 10px var(--gold-glow); }
+        }
+
+        /* GREEN ROUND INCREMENT BUTTON */
+        .btn-increment-round {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(145deg, #10b981, #047857);
+            color: #ffffff;
+            font-size: 1.4rem;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            cursor: pointer;
+            box-shadow: 
+                0 15px 30px rgba(0,0,0,0.6),
+                0 0 35px var(--accent-green-glow),
+                inset 0 4px 6px rgba(255,255,255,0.4),
+                inset 0 -6px 10px rgba(0,0,0,0.6);
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            user-select: none;
+        }
+
+        .btn-increment-round:active {
+            transform: scale(0.93);
+            background: linear-gradient(145deg, #047857, #10b981);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.8), 0 0 15px var(--accent-green-glow);
+        }
+
+        .btn-increment-round i {
+            font-size: 1.7rem;
+        }
+
+        .quick-stats-row {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+            max-width: 600px;
+            margin-top: 0.5rem;
+        }
+
+        .quick-stat-box {
+            flex: 1;
+            background: rgba(0,0,0,0.35);
+            border: 1px solid var(--panel-border);
+            border-radius: 16px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .quick-stat-val {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: var(--purple-light);
+        }
+
+        .quick-stat-lbl {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+            font-weight: 600;
+        }
+
+        /* POST-IT STYLES */
+        .postit-input-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 1.2rem;
+            flex-wrap: wrap;
+        }
+
+        .postit-input-text {
+            flex: 1;
+            min-width: 240px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--panel-border);
+            border-radius: 14px;
+            padding: 12px 14px;
+            color: var(--text-light);
+            font-size: 0.92rem;
+            outline: none;
+            resize: vertical;
+            min-height: 52px;
+            font-family: inherit;
+        }
+
+        .postit-input-text:focus {
+            border-color: var(--gold-accent);
+            box-shadow: 0 0 10px var(--gold-glow);
+        }
+
+        .btn-add-postit {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #000000;
+            font-weight: 800;
+            border: none;
+            padding: 0 20px;
+            border-radius: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.15s, box-shadow 0.15s;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+            height: 52px;
+        }
+
+        .btn-add-postit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
+        }
+
+        .postit-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 16px;
+            margin-top: 10px;
+        }
+
+        .postit-card {
+            border-radius: 12px;
+            padding: 14px 16px;
+            position: relative;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.35);
+            color: #1e293b;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 135px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            user-select: text;
+        }
+
+        .postit-card:nth-child(4n+1) { transform: rotate(-1.5deg); background: #fef08a; } 
+        .postit-card:nth-child(4n+2) { transform: rotate(1.5deg); background: #bbf7d0; }  
+        .postit-card:nth-child(4n+3) { transform: rotate(-1deg); background: #fbcfe8; }   
+        .postit-card:nth-child(4n+0) { transform: rotate(2deg); background: #bae6fd; }    
+
+        .postit-card:hover {
+            transform: scale(1.04) rotate(0deg) !important;
+            z-index: 10;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.5);
+        }
+
+        .postit-pin {
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #ef4444;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+            border: 2px solid #fff;
+        }
+
+        .postit-content {
+            font-size: 0.92rem;
+            font-weight: 600;
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.45;
+            margin-top: 6px;
+        }
+
+        .postit-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #475569;
+            border-top: 1px dashed rgba(0,0,0,0.2);
+            padding-top: 6px;
+            user-select: none;
+        }
+
+        .postit-actions {
+            display: flex;
+            gap: 4px;
+        }
+
+        .postit-edit-btn, .postit-archive-btn, .postit-delete-btn {
+            border: none;
+            cursor: pointer;
+            font-size: 0.75rem;
+            padding: 4px 6px;
+            border-radius: 6px;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .postit-edit-btn {
+            background: rgba(15, 23, 42, 0.12);
+            color: #0f172a;
+        }
+
+        .postit-edit-btn:hover {
+            background: #0f172a;
+            color: #ffffff;
+        }
+
+        .postit-archive-btn {
+            background: rgba(217, 119, 6, 0.15);
+            color: #b45309;
+        }
+
+        .postit-archive-btn:hover {
+            background: #d97706;
+            color: #ffffff;
+        }
+
+        .postit-delete-btn {
+            background: rgba(239, 68, 68, 0.15);
+            color: #dc2626;
+        }
+
+        .postit-delete-btn:hover {
+            background: #ef4444;
+            color: #ffffff;
+        }
+
+        /* TABLE SECTION */
+        .table-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 1rem;
+        }
+
+        .btn-pdf {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: #ffffff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);
+            transition: transform 0.2s;
+        }
+
+        .btn-pdf:hover { transform: translateY(-2px); }
+
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: 16px;
+            border: 1px solid var(--panel-border);
+            background: rgba(15, 3, 20, 0.4);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background: rgba(59, 7, 71, 0.85);
+            color: var(--gold-accent);
+            font-weight: 700;
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--panel-border);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 12px 14px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            color: var(--text-light);
+            white-space: nowrap;
+        }
+
+        tr:hover td { background: rgba(255,255,255,0.03); }
+
+        .badge-page {
+            background: rgba(192, 132, 252, 0.15);
+            color: var(--purple-light);
+            border: 1px solid var(--purple-mid);
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-weight: 800;
+        }
+
+        .badge-repeat {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-green);
+            border: 1px solid var(--accent-green);
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-weight: 800;
+        }
+
+        .badge-time {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--gold-accent);
+            border: 1px solid var(--gold-accent);
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.82rem;
+        }
+
+        .table-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .btn-action {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid var(--panel-border);
+            color: var(--text-light);
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            cursor: pointer;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.2s;
+        }
+
+        .btn-action.edit:hover { background: var(--gold-accent); color: #000; }
+        .btn-action.restore:hover { background: var(--accent-green); color: #000; }
+        .btn-action.delete:hover { background: var(--danger-color); color: #fff; }
+
+        /* PAGINATION */
+        .pagination-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .pagination-controls {
+            display: flex;
+            gap: 6px;
+        }
+
+        .page-nav-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--panel-border);
+            color: var(--text-light);
+            padding: 5px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
+        .page-nav-btn:hover:not(:disabled) {
+            background: rgba(255,255,255,0.15);
+            border-color: var(--gold-accent);
+            color: var(--gold-accent);
+        }
+
+        .page-nav-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* CHART CONTAINER */
+        .chart-container {
+            position: relative;
+            height: 320px;
+            width: 100%;
+        }
+
+        /* MODALS */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        .modal-overlay.open {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-body {
+            background: #23082b;
+            border: 2px solid var(--panel-border);
+            border-radius: 24px;
+            padding: 1.8rem;
+            width: 90%;
+            max-width: 440px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.9);
+        }
+
+        .modal-title {
+            font-size: 1.2rem;
+            font-weight: 800;
+            margin-bottom: 1.2rem;
+            color: var(--gold-accent);
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            color: #fff;
+            font-size: 0.95rem;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .form-control:focus {
+            border-color: var(--gold-accent);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 1.5rem;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 0.8rem;
+            border-radius: 12px;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .modal-btn.primary { background: var(--gold-accent); color: #000; }
+        .modal-btn.secondary { background: rgba(255,255,255,0.1); color: #fff; }
+
+        footer {
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            padding: 1rem 0;
+            margin-top: 0.5rem;
+        }
+
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                text-align: center;
+                gap: 12px;
+            }
+            .profile-brand { flex-direction: column; }
+            .header-title-box { align-items: center; }
+            .inputs-row { flex-direction: row; gap: 8px; }
+            .btn-increment-round { width: 125px; height: 125px; font-size: 1.2rem; }
+            .btn-lock-toggle { width: 58px; height: 58px; font-size: 0.65rem; }
+            .page-textbox { font-size: 1.6rem; }
+            .quick-stats-row { flex-direction: column; }
+            .postit-input-container { flex-direction: column; }
+            .btn-add-postit { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- HEADER WITH PHOTO & TITLE -->
+        <header>
+            <div class="profile-brand">
+                <div class="avatar-container" onclick="document.getElementById('photoInput').click()" title="Fotoğraf Yükle/Değiştir">
+                    <img id="avatarImg" class="avatar-img" src="" alt="Profile" style="display: none;">
+                    <div id="avatarPlaceholder" class="avatar-placeholder">
+                        <i class="fa-solid fa-user-check"></i>
+                    </div>
+                    <div class="avatar-overlay"><i class="fa-solid fa-camera"></i></div>
+                </div>
+                <input type="file" id="photoInput" accept="image/*" style="display: none;" onchange="handlePhotoUpload(event)">
+
+                <div class="header-title-box">
+                    <div class="header-title">Emre Karaaslan Kuranı Kerim Talim Takip Platformu</div>
+                    <div class="header-subtitle">
+                        <i class="fa-solid fa-cloud" id="dbStatusIcon" style="color:var(--accent-green);"></i>
+                        <span id="dbStatusText">Veritabanı Durumu Yükleniyor...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <a href="index.html" class="btn-icon" style="width:auto; padding:0 14px; gap:8px; text-decoration:none; font-size:0.85rem; font-weight:700; border-color:var(--gold-accent); color:var(--gold-accent);" title="Ana Sayfaya Dön">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>Ana Sayfa</span>
+                </a>
+                <button class="btn-icon" onclick="exportBackup()" title="Yedek İndir"><i class="fa-solid fa-download"></i></button>
+                <button class="btn-icon" onclick="document.getElementById('importFile').click()" title="Yedek Yükle"><i class="fa-solid fa-upload"></i></button>
+                <input type="file" id="importFile" style="display:none;" onchange="importBackup(event)" accept=".json">
+            </div>
+        </header>
+
+        <!-- COMPACT DROPDOWN CALENDAR CARD -->
+        <div class="card" style="padding: 0.8rem 1.2rem;">
+            <div class="calendar-dropdown-container">
+                <button type="button" class="calendar-toggle-btn" id="calendarToggleBtn" onclick="toggleCalendarDropdown()">
+                    <span style="display:flex; align-items:center; gap:10px;">
+                        <i class="fa-solid fa-calendar-days" style="color:var(--gold-accent); font-size:1.1rem;"></i>
+                        <span id="selectedDateText">Tarih Filtresi: Tüm Tarihler</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-down" id="calendarChevron"></i>
+                </button>
+
+                <!-- DROPDOWN CALENDAR MENU -->
+                <div class="calendar-dropdown-menu" id="calendarDropdown">
+                    <div class="calendar-header">
+                        <button class="calendar-nav-btn" onclick="changeMonth(-1)"><i class="fa-solid fa-chevron-left"></i> Önceki</button>
+                        <div class="calendar-month-title" id="calendarMonthTitle">Eylül 2026</div>
+                        <button class="calendar-nav-btn" onclick="changeMonth(1)">Sonraki <i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                    <div class="calendar-grid" id="calendarGrid"></div>
+                    <div class="calendar-footer">
+                        <button class="calendar-nav-btn" style="font-size:0.75rem;" onclick="clearDateFilter()"><i class="fa-solid fa-xmark"></i> Filtreyi Temizle</button>
+                        <button class="calendar-nav-btn" style="font-size:0.75rem;" onclick="toggleCalendarDropdown()">Kapat</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GEÇMİŞ GÜN RAPOR BANNER'I -->
+            <div class="history-banner" id="historyBanner">
+                <div class="history-banner-info">
+                    <i class="fa-solid fa-box-archive"></i>
+                    <span id="historyBannerTitle">Geçmiş Gün Özeti</span>
+                </div>
+                <div class="history-banner-stats" id="historyBannerStats"></div>
+            </div>
+        </div>
+
+        <!-- MAIN TALIM INCREMENTER CARD -->
+        <div class="talim-counter-card">
+            <div class="inputs-row">
+                <div class="input-group page-group">
+                    <label class="input-label" for="pageNoInput">Sayfa No (1-614)</label>
+                    <input type="text" id="pageNoInput" class="page-textbox" placeholder="1" inputmode="numeric" autocomplete="off">
+                </div>
+                <div class="input-group repeat-group">
+                    <label class="input-label" for="targetRepeatInput">Kalan Tekrar</label>
+                    <input type="text" id="targetRepeatInput" class="page-textbox" value="1" inputmode="numeric" autocomplete="off">
+                </div>
+            </div>
+
+            <!-- INCREMENT BUTTON + LOCK BUTTON ROW -->
+            <div class="increment-action-row">
+                <!-- EKRAN & KONUM KİLİTLEME BUTONU -->
+                <button type="button" class="btn-lock-toggle" id="lockBtn" onclick="toggleScreenLock()" title="Ekranı Açık Tut ve Konumu Kilitle">
+                    <i class="fa-solid fa-lock-open" id="lockIcon"></i>
+                    <span id="lockText">Kilitle</span>
+                </button>
+
+                <!-- YEŞİL ARTTIR BUTONU -->
+                <button class="btn-increment-round" id="incrementBtn" onclick="registerTalim()">
+                    <i class="fa-solid fa-plus"></i>
+                    ARTTIR
+                </button>
+            </div>
+
+            <!-- İSTATİSTİK KUTULARI -->
+            <div class="quick-stats-row">
+                <div class="quick-stat-box">
+                    <div class="quick-stat-val" id="todayCountVal">0</div>
+                    <div class="quick-stat-lbl">bugün yapılan tekrar sayısı</div>
+                </div>
+                <div class="quick-stat-box">
+                    <div class="quick-stat-val" id="todayPagesVal">0</div>
+                    <div class="quick-stat-lbl">bugün çalışılan sayfa</div>
+                </div>
+                <div class="quick-stat-box">
+                    <div class="quick-stat-val" id="currentPageRepeatsVal">0</div>
+                    <div class="quick-stat-lbl">Şuanki sayfa tekrarı</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- POST-IT (GÜNLÜK DERS VE ODEV NOTLARI) KARTI -->
+        <div class="card">
+            <div class="card-title">
+                <span><i class="fa-solid fa-note-sticky" style="color:var(--gold-accent);"></i> Emre'nin Ders Notları (Post-it)</span>
+            </div>
+            
+            <div class="postit-input-container">
+                <textarea id="postitTextInput" class="postit-input-text" placeholder="Bugün dinlenen ders, verilen ezber veya hatırlatma notu yazın..." rows="2"></textarea>
+                <button class="btn-add-postit" onclick="addPostitNote()">
+                    <i class="fa-solid fa-thumbtack"></i> Post-it Ekle
+                </button>
+            </div>
+
+            <div class="postit-grid" id="postitGrid"></div>
+        </div>
+
+        <!-- ARŞİVLENMİŞ DERS NOTLARI TABLO KARTI -->
+        <div class="card">
+            <div class="card-title">
+                <span><i class="fa-solid fa-box-archive" style="color:var(--gold-accent);"></i> Arşivlenmiş Ders Notları</span>
+            </div>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Tarih</th>
+                            <th>Not / Açıklama</th>
+                            <th>İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody id="archiveTableBody"></tbody>
+                </table>
+            </div>
+
+            <!-- ARŞİV PAGINATION CONTROLS -->
+            <div class="pagination-bar">
+                <div id="archivePaginationInfo">Sayfa 1 / 1 (Toplam 0 arşiv)</div>
+                <div class="pagination-controls">
+                    <button class="page-nav-btn" id="btnPrevArchivePage" onclick="changeArchivePage(-1)"><i class="fa-solid fa-chevron-left"></i> Geri</button>
+                    <button class="page-nav-btn" id="btnNextArchivePage" onclick="changeArchivePage(1)">İleri <i class="fa-solid fa-chevron-right"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TABLE WITH PAGINATION & PDF EXPORT -->
+        <div class="card">
+            <div class="card-title">
+                <span><i class="fa-solid fa-list-check" style="color:var(--purple-mid);"></i> Talim Kayıt Geçmişi</span>
+                <div class="table-controls">
+                    <button class="btn-pdf" onclick="exportToPDF()"><i class="fa-solid fa-file-pdf"></i> PDF'e Çevir</button>
+                </div>
+            </div>
+
+            <!-- PDF PRINT AREA -->
+            <div id="pdfExportArea">
+                <div style="display:none; text-align:center; padding:10px; margin-bottom:10px;" id="pdfHeaderTitle">
+                    <h2 style="color:#000;">Emre Karaaslan Kuranı Kerim Talim Takip Platformu</h2>
+                    <p style="color:#555; font-size:12px;" id="pdfDateSubtitle">Rapor Tarihi: -</p>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Tarih ve Saat</th>
+                                <th>Sayfa No</th>
+                                <th>Tekrar Sırası</th>
+                                <th>İki Tekrar Arası Süre</th>
+                                <th class="no-pdf">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody id="talimTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- PAGINATION CONTROLS -->
+            <div class="pagination-bar">
+                <div id="paginationInfo">Sayfa 1 / 1 (Toplam 0 kayıt)</div>
+                <div class="pagination-controls">
+                    <button class="page-nav-btn" id="btnPrevPage" onclick="changePage(-1)"><i class="fa-solid fa-chevron-left"></i> Geri</button>
+                    <button class="page-nav-btn" id="btnNextPage" onclick="changePage(1)">İleri <i class="fa-solid fa-chevron-right"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- CHART REPORT AT BOTTOM -->
+        <div class="card">
+            <div class="card-title">
+                <span><i class="fa-solid fa-chart-line" style="color:var(--accent-green);"></i> Sayfa & Tekrar Grafik Raporu</span>
+            </div>
+            <div class="chart-container">
+                <canvas id="dailyChart"></canvas>
+            </div>
+        </div>
+
+        <footer>
+            Emre Karaaslan Kuranı Kerim Talim Takip Platformu © <span id="yearSpan">2026</span>
+        </footer>
+    </div>
+
+    <!-- RECORD EDIT MODAL -->
+    <div class="modal-overlay" id="editModal">
+        <div class="modal-body">
+            <div class="modal-title">Kaydı Düzenle</div>
+            <div class="form-group">
+                <label>Sayfa No (1-614)</label>
+                <input type="number" id="editPageInput" class="form-control" min="1" max="614">
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn secondary" onclick="closeEditModal()">İptal</button>
+                <button class="modal-btn primary" onclick="saveEditRecord()">Kaydet</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POST-IT EDIT MODAL -->
+    <div class="modal-overlay" id="postitEditModal">
+        <div class="modal-body">
+            <div class="modal-title"><i class="fa-solid fa-pen-to-square"></i> Ders Notunu Düzenle</div>
+            <div class="form-group">
+                <label>Ders Notu / Hatırlatma</label>
+                <textarea id="editPostitTextInput" class="form-control" rows="4" style="resize:vertical; min-height:80px;"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn secondary" onclick="closePostitModal()">İptal</button>
+                <button class="modal-btn primary" onclick="saveEditPostitNote()">Güncelle</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // FIREBASE CONFIGURATION
+        // =========================================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyAhjq7KL_e80LiW8fC-wttmn8gba5UvhVE",
+            authDomain: "muratilactakip.firebaseapp.com",
+            projectId: "muratilactakip",
+            storageBucket: "muratilactakip.appspot.com",
+            messagingSenderId: "1029760039126",
+            appId: "1:1029760039126:web:08dc48a945e8e7e19df177"
+        };
+
+        let useFirebase = false;
+        let firestoreDB = null;
+
+        // VERİTABANI MODELİ
+        let db = {
+            profilePhoto: '',
+            records: [], // Talim tekrarları
+            notes: []    // Post-it ders notları
+        };
+
+        let currentPage = 1;
+        const rowsPerPage = 10;
+
+        let archiveCurrentPage = 1;
+        const archiveRowsPerPage = 5;
+
+        let selectedFilterDate = null;
+        let calendarDate = new Date();
+        let editingRecordId = null;
+        let editingPostitId = null;
+        let chartInstance = null;
+
+        // EKRAN & SAYFA KİLİT DEĞİŞKENLERİ
+        let isLocked = false;
+        let wakeLockObj = null;
+        let lockedScrollY = 0;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initFirebase();
+            setupPageInputFilter();
+            setupTargetRepeatInputFilter();
+
+            // Klavyeden en son girilmiş olan varsayılan tekrar sayısını yükle
+            const savedRepeat = localStorage.getItem('lastEnteredRepeatCount');
+            if (savedRepeat) {
+                document.getElementById('targetRepeatInput').value = savedRepeat;
+            }
+
+            renderCalendar();
+            renderUI();
+            document.getElementById('yearSpan').textContent = new Date().getFullYear();
+        });
+
+        function initFirebase() {
+            if (firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY") {
+                try {
+                    firebase.initializeApp(firebaseConfig);
+                    firestoreDB = firebase.firestore();
+                    useFirebase = true;
+                    document.getElementById('dbStatusText').textContent = "Bulut Veritabanı Aktif (Her Cihazda Senkronize)";
+                    document.getElementById('dbStatusIcon').style.color = "var(--accent-green)";
+                    listenToCloudDB();
+                } catch(e) {
+                    console.error("Firebase Başlatma Hatası:", e);
+                    setLocalDBFallback();
+                }
+            } else {
+                setLocalDBFallback();
+            }
+        }
+
+        function setLocalDBFallback() {
+            useFirebase = false;
+            document.getElementById('dbStatusText').textContent = "Yerel Depolama Aktif (Lütfen Firebase Bilgilerinizi Yapıştırın)";
+            document.getElementById('dbStatusIcon').style.color = "var(--gold-accent)";
+            loadLocalDatabase();
+        }
+
+        // İLAÇ TAKİBİ İLE ÇAKIŞMAYAN İZOLE KOLEKSİYONLAR
+        function listenToCloudDB() {
+            firestoreDB.collection("kuran_settings").doc("profile").onSnapshot(doc => {
+                if (doc.exists && doc.data().photo) {
+                    db.profilePhoto = doc.data().photo;
+                    updateAvatarUI(db.profilePhoto);
+                }
+            });
+
+            firestoreDB.collection("kuran_talim_records").orderBy("timestamp", "desc").onSnapshot(snapshot => {
+                db.records = [];
+                snapshot.forEach(doc => {
+                    db.records.push({ id: doc.id, ...doc.data() });
+                });
+                renderUI();
+            });
+
+            firestoreDB.collection("kuran_daily_notes").orderBy("timestamp", "desc").onSnapshot(snapshot => {
+                db.notes = [];
+                snapshot.forEach(doc => {
+                    db.notes.push({ id: doc.id, ...doc.data() });
+                });
+                renderPostits();
+                renderArchiveTable();
+            });
+        }
+
+        function loadLocalDatabase() {
+            const saved = localStorage.getItem('emre_karaaslan_kuran_talim_db');
+            if (saved) {
+                try { db = JSON.parse(saved); } catch(e) { console.error("DB Yükleme hatası:", e); }
+            }
+            if (!db.notes) db.notes = [];
+            if (!db.records) db.records = [];
+            if (db.profilePhoto) updateAvatarUI(db.profilePhoto);
+        }
+
+        function saveDatabase() {
+            if (!useFirebase) {
+                localStorage.setItem('emre_karaaslan_kuran_talim_db', JSON.stringify(db));
+                renderUI();
+            }
+        }
+
+        function updateAvatarUI(photoSrc) {
+            const img = document.getElementById('avatarImg');
+            if (photoSrc) {
+                img.src = photoSrc;
+                img.style.display = 'block';
+                document.getElementById('avatarPlaceholder').style.display = 'none';
+            }
+        }
+
+        function handlePhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const photoData = e.target.result;
+                db.profilePhoto = photoData;
+                updateAvatarUI(photoData);
+
+                if (useFirebase) {
+                    firestoreDB.collection("kuran_settings").doc("profile").set({ photo: photoData });
+                } else {
+                    saveDatabase();
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // =========================================================================
+        // EKRAN VE KONUM KİLİTLEME MANTIĞI (WAKE LOCK + TOUCH/SCROLL LOCK)
+        // =========================================================================
+        async function toggleScreenLock() {
+            if (!isLocked) {
+                await enableScreenLock();
+            } else {
+                await disableScreenLock();
+            }
+        }
+
+        async function enableScreenLock() {
+            isLocked = true;
+            lockedScrollY = window.scrollY || window.pageYOffset;
+
+            // 1. Ekran kapanmasını engelle (Screen Wake Lock)
+            if ('wakeLock' in navigator) {
+                try {
+                    wakeLockObj = await navigator.wakeLock.request('screen');
+                } catch (err) {
+                    console.log('Wake Lock Etkinleştirilemedi:', err);
+                }
+            }
+
+            // 2. Sayfayı sabit konumda kilitle
+            document.body.classList.add('is-screen-locked');
+            window.addEventListener('touchmove', preventDefaultTouch, { passive: false });
+            window.addEventListener('scroll', keepScrollPosition);
+
+            // 3. Yanlışlıkla alanlara dokunup klavyenin açılmasını önle
+            document.getElementById('pageNoInput').readOnly = true;
+            document.getElementById('targetRepeatInput').readOnly = true;
+
+            // 4. Görsel güncelleme
+            const lockBtn = document.getElementById('lockBtn');
+            const lockIcon = document.getElementById('lockIcon');
+            const lockText = document.getElementById('lockText');
+
+            lockBtn.classList.add('is-locked');
+            lockIcon.className = 'fa-solid fa-lock';
+            lockText.textContent = 'Kilitli';
+        }
+
+        async function disableScreenLock() {
+            isLocked = false;
+
+            // 1. Screen Wake Lock serbest bırak
+            if (wakeLockObj !== null) {
+                try {
+                    await wakeLockObj.release();
+                } catch(e){}
+                wakeLockObj = null;
+            }
+
+            // 2. Sayfa kaydırmayı aç
+            document.body.classList.remove('is-screen-locked');
+            window.removeEventListener('touchmove', preventDefaultTouch);
+            window.removeEventListener('scroll', keepScrollPosition);
+
+            // 3. İnputları tekrar aktif et
+            document.getElementById('pageNoInput').readOnly = false;
+            document.getElementById('targetRepeatInput').readOnly = false;
+
+            // 4. Görsel güncelleme
+            const lockBtn = document.getElementById('lockBtn');
+            const lockIcon = document.getElementById('lockIcon');
+            const lockText = document.getElementById('lockText');
+
+            lockBtn.classList.remove('is-locked');
+            lockIcon.className = 'fa-solid fa-lock-open';
+            lockText.textContent = 'Kilitle';
+        }
+
+        function preventDefaultTouch(e) {
+            // Kilit sırasındayken butonlara dokunmaya izin ver, sayfa kaydırmayı engelle
+            const actionRow = document.querySelector('.increment-action-row');
+            if (actionRow && actionRow.contains(e.target)) {
+                return;
+            }
+            e.preventDefault();
+        }
+
+        function keepScrollPosition() {
+            if (isLocked) {
+                window.scrollTo(0, lockedScrollY);
+            }
+        }
+
+        // Uygulama arka plana atılıp geri dönüldüğünde kilidi ve ekran açık kalma durumunu yenile
+        document.addEventListener('visibilitychange', async () => {
+            if (isLocked && document.visibilityState === 'visible' && 'wakeLock' in navigator) {
+                try {
+                    wakeLockObj = await navigator.wakeLock.request('screen');
+                } catch (e) {}
+            }
+        });
+
+        function toggleCalendarDropdown() {
+            const dropdown = document.getElementById('calendarDropdown');
+            const chevron = document.getElementById('calendarChevron');
+            const isOpen = dropdown.classList.contains('open');
+
+            if (isOpen) {
+                dropdown.classList.remove('open');
+                chevron.className = 'fa-solid fa-chevron-down';
+            } else {
+                dropdown.classList.add('open');
+                chevron.className = 'fa-solid fa-chevron-up';
+            }
+        }
+
+        document.addEventListener('click', function(event) {
+            const container = document.querySelector('.calendar-dropdown-container');
+            if (container && !container.contains(event.target)) {
+                const dropdown = document.getElementById('calendarDropdown');
+                const chevron = document.getElementById('calendarChevron');
+                if (dropdown && dropdown.classList.contains('open')) {
+                    dropdown.classList.remove('open');
+                    chevron.className = 'fa-solid fa-chevron-down';
+                }
+            }
+        });
+
+        function clearDateFilter() {
+            selectedFilterDate = null;
+            currentPage = 1;
+            archiveCurrentPage = 1;
+            updateSelectedDateLabel();
+            renderCalendar();
+            renderUI();
+        }
+
+        function updateSelectedDateLabel() {
+            const lbl = document.getElementById('selectedDateText');
+            const banner = document.getElementById('historyBanner');
+            
+            if (selectedFilterDate) {
+                const parts = selectedFilterDate.split('-');
+                const formatted = `${parts[2]}.${parts[1]}.${parts[0]}`;
+                lbl.textContent = `Seçilen Geçmiş Tarih: ${formatted}`;
+
+                const dayRecs = db.records.filter(r => r.dateStr === selectedFilterDate);
+                const dayNotes = db.notes.filter(n => n.dateKey === selectedFilterDate);
+                const pageCount = new Set(dayRecs.map(r => r.page)).size;
+
+                document.getElementById('historyBannerTitle').textContent = `${formatted} Tarihli Geçmiş Kaydı`;
+                document.getElementById('historyBannerStats').innerHTML = `
+                    <span><b>${dayRecs.length}</b> Tekrar</span> | 
+                    <span><b>${pageCount}</b> Farklı Sayfa</span> | 
+                    <span><b>${dayNotes.length}</b> Ders Notu</span>
+                `;
+                banner.style.display = 'flex';
+            } else {
+                lbl.textContent = `Tarih Filtresi: Tüm Tarihler`;
+                banner.style.display = 'none';
+            }
+        }
+
+        function setupPageInputFilter() {
+            const input = document.getElementById('pageNoInput');
+            input.addEventListener('keydown', function(e) {
+                if ([46, 8, 9, 27, 13, 37, 38, 39, 40].indexOf(e.keyCode) !== -1 ||
+                    (e.keyCode === 65 && (e.ctrlKey === true || e.metaKey === true))) return;
+                if ((e.shiftKey || (e.keyCode < 48 || e.keyCode > 57)) && (e.keyCode < 96 || e.keyCode > 105)) e.preventDefault();
+            });
+
+            input.addEventListener('input', function() {
+                let val = this.value.replace(/[^0-9]/g, '');
+                if (val !== '') {
+                    let num = parseInt(val, 10);
+                    if (num > 614) num = 614;
+                    if (num < 1 && val.length > 0) num = 1;
+                    this.value = num;
+                } else {
+                    this.value = '';
+                }
+                renderQuickStats();
+            });
+        }
+
+        function setupTargetRepeatInputFilter() {
+            const input = document.getElementById('targetRepeatInput');
+            input.addEventListener('keydown', function(e) {
+                if ([46, 8, 9, 27, 13, 37, 38, 39, 40].indexOf(e.keyCode) !== -1 ||
+                    (e.keyCode === 65 && (e.ctrlKey === true || e.metaKey === true))) return;
+                if ((e.shiftKey || (e.keyCode < 48 || e.keyCode > 57)) && (e.keyCode < 96 || e.keyCode > 105)) e.preventDefault();
+            });
+
+            input.addEventListener('input', function() {
+                let val = this.value.replace(/[^0-9]/g, '');
+                if (val !== '') {
+                    let num = parseInt(val, 10);
+                    if (num > 21) num = 21;
+                    this.value = num;
+                    if (num > 0) {
+                        localStorage.setItem('lastEnteredRepeatCount', num);
+                    }
+                }
+            });
+        }
+
+        // TALİM KAYDI EKLEME
+        function registerTalim() {
+            const targetInput = document.getElementById('targetRepeatInput');
+            let currentTarget = parseInt(targetInput.value, 10);
+
+            if (isNaN(currentTarget) || currentTarget <= 0) {
+                alert("Emre Sayfa Okuma Tekrarı Bitti.");
+                const savedRepeat = localStorage.getItem('lastEnteredRepeatCount') || "1";
+                targetInput.value = savedRepeat;
+                return;
+            }
+
+            const input = document.getElementById('pageNoInput');
+            let pageNum = parseInt(input.value, 10);
+
+            if (!pageNum || pageNum < 1 || pageNum > 614) {
+                pageNum = 1;
+                input.value = "1";
+            }
+
+            const now = new Date();
+            const dateStr = selectedFilterDate ? selectedFilterDate : formatDateKey(now);
+            const timeStr = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+            const newRecord = {
+                dateStr: dateStr,
+                timeStr: timeStr,
+                page: pageNum,
+                repeatCount: 1,
+                timestamp: now.getTime()
+            };
+
+            if (useFirebase) {
+                firestoreDB.collection("kuran_talim_records").add(newRecord);
+            } else {
+                newRecord.id = Date.now();
+                db.records.unshift(newRecord);
+                saveDatabase();
+            }
+
+            currentTarget -= 1;
+            targetInput.value = currentTarget;
+
+            if (currentTarget === 0) {
+                setTimeout(() => {
+                    alert("Emre Sayfa Okuma Tekrarı Bitti.");
+                    const savedRepeat = localStorage.getItem('lastEnteredRepeatCount') || "1";
+                    targetInput.value = savedRepeat;
+                }, 100);
+            }
+        }
+
+        /* POST-IT NOTLARI */
+        function addPostitNote() {
+            const input = document.getElementById('postitTextInput');
+            const text = input.value.trim();
+
+            if (!text) {
+                alert("Lütfen ders notunuzu veya ödevinizi giriniz.");
+                return;
+            }
+
+            const now = new Date();
+            const dateKey = selectedFilterDate ? selectedFilterDate : formatDateKey(now);
+            const dateDisplay = now.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            const timeDisplay = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+
+            const newNote = {
+                text: text,
+                dateKey: dateKey,
+                dateStr: `${dateDisplay} ${timeDisplay}`,
+                timestamp: now.getTime(),
+                archived: false
+            };
+
+            if (useFirebase) {
+                firestoreDB.collection("kuran_daily_notes").add(newNote);
+            } else {
+                newNote.id = Date.now();
+                if (!db.notes) db.notes = [];
+                db.notes.unshift(newNote);
+                saveDatabase();
+                renderPostits();
+                renderArchiveTable();
+            }
+
+            input.value = '';
+        }
+
+        function archivePostitNote(id) {
+            if (useFirebase) {
+                firestoreDB.collection("kuran_daily_notes").doc(id).update({ archived: true });
+            } else {
+                const note = db.notes.find(n => n.id === id);
+                if (note) {
+                    note.archived = true;
+                    saveDatabase();
+                    renderPostits();
+                    renderArchiveTable();
+                }
+            }
+        }
+
+        function unarchivePostitNote(id) {
+            if (useFirebase) {
+                firestoreDB.collection("kuran_daily_notes").doc(id).update({ archived: false });
+            } else {
+                const note = db.notes.find(n => n.id === id);
+                if (note) {
+                    note.archived = false;
+                    saveDatabase();
+                    renderPostits();
+                    renderArchiveTable();
+                }
+            }
+        }
+
+        function openPostitModal(id) {
+            const note = db.notes.find(n => n.id === id);
+            if (!note) return;
+
+            editingPostitId = id;
+            document.getElementById('editPostitTextInput').value = note.text;
+            document.getElementById('postitEditModal').classList.add('open');
+        }
+
+        function closePostitModal() {
+            document.getElementById('postitEditModal').classList.remove('open');
+            editingPostitId = null;
+        }
+
+        function saveEditPostitNote() {
+            if (!editingPostitId) return;
+
+            const newText = document.getElementById('editPostitTextInput').value.trim();
+
+            if (!newText) {
+                alert("Ders notu boş bırakılamaz.");
+                return;
+            }
+
+            if (useFirebase) {
+                firestoreDB.collection("kuran_daily_notes").doc(editingPostitId).update({
+                    text: newText
+                });
+            } else {
+                const note = db.notes.find(n => n.id === editingPostitId);
+                if (note) {
+                    note.text = newText;
+                    saveDatabase();
+                    renderPostits();
+                    renderArchiveTable();
+                }
+            }
+
+            closePostitModal();
+        }
+
+        function deletePostitNote(id) {
+            if (confirm("Bu ders notunu kalıcı olarak silmek istediğinize emin misiniz?")) {
+                if (useFirebase) {
+                    firestoreDB.collection("kuran_daily_notes").doc(id).delete();
+                } else {
+                    db.notes = db.notes.filter(n => n.id !== id);
+                    saveDatabase();
+                    renderPostits();
+                    renderArchiveTable();
+                }
+            }
+        }
+
+        function renderPostits() {
+            const container = document.getElementById('postitGrid');
+            if (!container) return;
+
+            let notesList = (db.notes || []).filter(n => !n.archived);
+
+            if (selectedFilterDate) {
+                notesList = notesList.filter(n => n.dateKey === selectedFilterDate);
+            }
+
+            container.innerHTML = '';
+
+            if (notesList.length === 0) {
+                container.innerHTML = `<div style="grid-column: 1 / -1; text-align:center; color:var(--text-muted); padding: 1.2rem; font-size: 0.9rem;">
+                    ${selectedFilterDate ? 'Seçilen bu geçmiş tarihe ait aktif ders notu bulunmuyor.' : 'Henüz aktif bir ders notu bulunmuyor. Yukarıdaki alandan ekleyebilirsiniz.'}
+                </div>`;
+                return;
+            }
+
+            notesList.forEach(note => {
+                const noteId = typeof note.id === 'string' ? `'${note.id}'` : note.id;
+                const card = document.createElement('div');
+                card.className = 'postit-card';
+                card.innerHTML = `
+                    <div class="postit-pin"></div>
+                    <div class="postit-content">${escapeHtml(note.text)}</div>
+                    <div class="postit-footer">
+                        <span><i class="fa-regular fa-clock"></i> ${note.dateStr || ''}</span>
+                        <div class="postit-actions">
+                            <button class="postit-edit-btn" onclick="openPostitModal(${noteId})" title="Düzenle">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button class="postit-archive-btn" onclick="archivePostitNote(${noteId})" title="Arşivle">
+                                <i class="fa-solid fa-box-archive"></i>
+                            </button>
+                            <button class="postit-delete-btn" onclick="deletePostitNote(${noteId})" title="Sil">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderArchiveTable() {
+            const tbody = document.getElementById('archiveTableBody');
+            if (!tbody) return;
+
+            let archivedNotes = (db.notes || []).filter(n => n.archived === true);
+
+            if (selectedFilterDate) {
+                archivedNotes = archivedNotes.filter(n => n.dateKey === selectedFilterDate);
+            }
+
+            archivedNotes.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+            const totalRows = archivedNotes.length;
+            const totalPages = Math.max(1, Math.ceil(totalRows / archiveRowsPerPage));
+
+            if (archiveCurrentPage > totalPages) archiveCurrentPage = totalPages;
+
+            const startIndex = (archiveCurrentPage - 1) * archiveRowsPerPage;
+            const paginatedRows = archivedNotes.slice(startIndex, startIndex + archiveRowsPerPage);
+
+            tbody.innerHTML = '';
+
+            if (paginatedRows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:1.2rem;">Arşivlenmiş ders notu bulunmuyor.</td></tr>`;
+            } else {
+                paginatedRows.forEach((note, idx) => {
+                    const rowNum = startIndex + idx + 1;
+                    const noteId = typeof note.id === 'string' ? `'${note.id}'` : note.id;
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${rowNum}</td>
+                        <td style="font-size:0.82rem; color:var(--text-muted);">${note.dateStr || '-'}</td>
+                        <td style="max-width: 320px; white-space: normal; word-break: break-word;">${escapeHtml(note.text)}</td>
+                        <td>
+                            <div class="table-actions">
+                                <button class="btn-action restore" onclick="unarchivePostitNote(${noteId})" title="Panoya Geri Yükle"><i class="fa-solid fa-rotate-left"></i> Geri Yükle</button>
+                                <button class="btn-action delete" onclick="deletePostitNote(${noteId})" title="Kalıcı Sil"><i class="fa-solid fa-trash"></i> Sil</button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            document.getElementById('archivePaginationInfo').textContent = `Sayfa ${archiveCurrentPage} / ${totalPages} (Toplam ${totalRows} arşiv)`;
+            document.getElementById('btnPrevArchivePage').disabled = (archiveCurrentPage <= 1);
+            document.getElementById('btnNextArchivePage').disabled = (archiveCurrentPage >= totalPages);
+        }
+
+        function changeArchivePage(direction) {
+            archiveCurrentPage += direction;
+            renderArchiveTable();
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function formatDateKey(dateObj) {
+            const year = dateObj.getFullYear();
+            const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const day = String(dateObj.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function computeRecordStats() {
+            const sorted = [...db.records].sort((a, b) => a.timestamp - b.timestamp);
+            const pageHistories = {};
+            const statsMap = new Map();
+
+            sorted.forEach(rec => {
+                const p = rec.page;
+                if (!pageHistories[p]) pageHistories[p] = [];
+
+                const history = pageHistories[p];
+                const repeatOrdinal = history.length + 1;
+                let timeDiffText = "-";
+
+                if (history.length > 0) {
+                    const prevTs = history[history.length - 1].timestamp;
+                    const diffMs = rec.timestamp - prevTs;
+                    timeDiffText = formatTimeDiff(diffMs);
+                }
+
+                history.push({ timestamp: rec.timestamp, id: rec.id });
+
+                const key = rec.id || rec.timestamp;
+                statsMap.set(key, {
+                    repeatOrdinal: repeatOrdinal,
+                    timeDiffText: timeDiffText
+                });
+            });
+
+            return statsMap;
+        }
+
+        function formatTimeDiff(ms) {
+            if (ms <= 0) return "-";
+            const totalSec = Math.floor(ms / 1000);
+            if (totalSec < 5) return "Az önce";
+            if (totalSec < 60) return `${totalSec} sn`;
+
+            const totalMin = Math.floor(totalSec / 60);
+            const remainingSec = totalSec % 60;
+
+            if (totalMin < 60) {
+                return remainingSec > 0 ? `${totalMin} dk ${remainingSec} sn` : `${totalMin} dk`;
+            }
+
+            const hours = Math.floor(totalMin / 60);
+            const remainingMin = totalMin % 60;
+            return remainingMin > 0 ? `${hours} sa ${remainingMin} dk` : `${hours} sa`;
+        }
+
+        function renderUI() {
+            renderQuickStats();
+            renderTable();
+            renderCalendar();
+            renderPostits();
+            renderArchiveTable();
+            renderChart();
+            updateSelectedDateLabel();
+        }
+
+        function renderQuickStats() {
+            const targetDateStr = selectedFilterDate ? selectedFilterDate : formatDateKey(new Date());
+            const filteredRecords = db.records.filter(r => r.dateStr === targetDateStr);
+
+            const totalRepeat = filteredRecords.length;
+            const pagesCount = new Set(filteredRecords.map(r => r.page)).size;
+
+            const inputVal = parseInt(document.getElementById('pageNoInput').value, 10) || 1;
+            const currentPageTotalRepeats = db.records.filter(r => r.page === inputVal).length;
+
+            document.getElementById('todayCountVal').textContent = totalRepeat;
+            document.getElementById('todayPagesVal').textContent = pagesCount;
+            document.getElementById('currentPageRepeatsVal').textContent = currentPageTotalRepeats;
+        }
+
+        function renderTable() {
+            const statsMap = computeRecordStats();
+            let sortedRecords = [...db.records].sort((a, b) => b.timestamp - a.timestamp);
+
+            if (selectedFilterDate) {
+                sortedRecords = sortedRecords.filter(r => r.dateStr === selectedFilterDate);
+            }
+
+            const totalRows = sortedRecords.length;
+            const totalPages = Math.max(1, Math.ceil(totalRows / rowsPerPage));
+
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * rowsPerPage;
+            const paginatedRows = sortedRecords.slice(startIndex, startIndex + rowsPerPage);
+
+            const tbody = document.getElementById('talimTableBody');
+            tbody.innerHTML = '';
+
+            if (paginatedRows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:1.5rem;">Kayıt bulunmuyor. Sayfa girip "ARTTIR" butonuna basınız.</td></tr>`;
+            } else {
+                paginatedRows.forEach((row, idx) => {
+                    const rowNum = startIndex + idx + 1;
+                    const key = row.id || row.timestamp;
+                    const stat = statsMap.get(key) || { repeatOrdinal: 1, timeDiffText: '-' };
+                    const recordId = typeof row.id === 'string' ? `'${row.id}'` : row.id;
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${rowNum}</td>
+                        <td>${row.dateStr} <span style="font-size:0.8rem; color:var(--text-muted); margin-left:4px;">${row.timeStr}</span></td>
+                        <td><span class="badge-page">Sayfa ${row.page}</span></td>
+                        <td><span class="badge-repeat">${stat.repeatOrdinal}. Tekrar</span></td>
+                        <td><span class="badge-time">${stat.timeDiffText}</span></td>
+                        <td class="no-pdf">
+                            <div class="table-actions">
+                                <button class="btn-action edit" onclick="openEditModal(${recordId})"><i class="fa-solid fa-pen-to-square"></i> Düzenle</button>
+                                <button class="btn-action delete" onclick="deleteRecord(${recordId})"><i class="fa-solid fa-trash"></i> Sil</button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            document.getElementById('paginationInfo').textContent = `Sayfa ${currentPage} / ${totalPages} (Toplam ${totalRows} kayıt)`;
+            document.getElementById('btnPrevPage').disabled = (currentPage <= 1);
+            document.getElementById('btnNextPage').disabled = (currentPage >= totalPages);
+        }
+
+        function changePage(direction) {
+            currentPage += direction;
+            renderTable();
+        }
+
+        function openEditModal(id) {
+            const record = db.records.find(r => r.id === id);
+            if (!record) return;
+
+            editingRecordId = id;
+            document.getElementById('editPageInput').value = record.page;
+            document.getElementById('editModal').classList.add('open');
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').classList.remove('open');
+            editingRecordId = null;
+        }
+
+        function saveEditRecord() {
+            if (!editingRecordId) return;
+            let pageVal = parseInt(document.getElementById('editPageInput').value, 10);
+
+            if (pageVal >= 1 && pageVal <= 614) {
+                if (useFirebase) {
+                    firestoreDB.collection("kuran_talim_records").doc(editingRecordId).update({
+                        page: pageVal
+                    });
+                } else {
+                    const record = db.records.find(r => r.id === editingRecordId);
+                    if (record) {
+                        record.page = pageVal;
+                        saveDatabase();
+                    }
+                }
+            }
+            closeEditModal();
+        }
+
+        function deleteRecord(id) {
+            if (confirm("Bu talim kaydını silmek istediğinize emin misiniz?")) {
+                if (useFirebase) {
+                    firestoreDB.collection("kuran_talim_records").doc(id).delete();
+                } else {
+                    db.records = db.records.filter(r => r.id !== id);
+                    saveDatabase();
+                }
+            }
+        }
+
+        function renderCalendar() {
+            const monthTitle = document.getElementById('calendarMonthTitle');
+            const grid = document.getElementById('calendarGrid');
+
+            const year = calendarDate.getFullYear();
+            const month = calendarDate.getMonth();
+
+            const monthNames = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+            monthTitle.textContent = `${monthNames[month]} ${year}`;
+
+            grid.innerHTML = '';
+
+            const dayHeads = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+            dayHeads.forEach(d => {
+                const el = document.createElement('div');
+                el.className = 'calendar-day-head';
+                el.textContent = d;
+                grid.appendChild(el);
+            });
+
+            const firstDay = new Date(year, month, 1);
+            let startingDay = firstDay.getDay() - 1; 
+            if (startingDay === -1) startingDay = 6;
+
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const todayKey = formatDateKey(new Date());
+
+            for (let i = 0; i < startingDay; i++) {
+                const empty = document.createElement('div');
+                grid.appendChild(empty);
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayDateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const cell = document.createElement('div');
+                cell.className = 'calendar-day-cell';
+                cell.textContent = day;
+
+                if (dayDateKey === todayKey) cell.classList.add('today');
+                if (dayDateKey === selectedFilterDate) cell.classList.add('active-selected');
+
+                const hasData = db.records.some(r => r.dateStr === dayDateKey);
+                if (hasData) cell.classList.add('has-data');
+
+                cell.onclick = (e) => {
+                    e.stopPropagation();
+                    if (selectedFilterDate === dayDateKey) {
+                        selectedFilterDate = null;
+                    } else {
+                        selectedFilterDate = dayDateKey;
+                    }
+                    currentPage = 1;
+                    archiveCurrentPage = 1;
+                    renderUI();
+                };
+
+                grid.appendChild(cell);
+            }
+        }
+
+        function changeMonth(direction) {
+            calendarDate.setMonth(calendarDate.getMonth() + direction);
+            renderCalendar();
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('dailyChart').getContext('2d');
+            const groupMap = {};
+
+            const sorted = [...db.records].sort((a, b) => a.timestamp - b.timestamp);
+
+            sorted.forEach(r => {
+                const key = `${r.dateStr}|${r.page}`;
+                if (!groupMap[key]) {
+                    groupMap[key] = {
+                        dateStr: r.dateStr,
+                        page: r.page,
+                        count: 0
+                    };
+                }
+                groupMap[key].count += 1;
+            });
+
+            const keys = Object.keys(groupMap);
+            const recentKeys = keys.slice(-15);
+
+            const labels = [];
+            const dataValues = [];
+
+            recentKeys.forEach(k => {
+                const item = groupMap[k];
+                const formattedDate = item.dateStr.split('-').reverse().join('.');
+                labels.push([formattedDate, `Sayfa ${item.page}`]);
+                dataValues.push(item.count);
+            });
+
+            if (chartInstance) chartInstance.destroy();
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels.length ? labels : [['-'], ['Sayfa -']],
+                    datasets: [
+                        {
+                            label: 'Yapılan Tekrar Sayısı',
+                            data: dataValues.length ? dataValues : [0],
+                            backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                            borderColor: '#10b981',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.35,
+                            pointBackgroundColor: '#10b981',
+                            pointBorderColor: '#ffffff',
+                            pointBorderWidth: 2,
+                            pointRadius: 5,
+                            pointHoverRadius: 8
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#f3e8ff', font: { family: 'Plus Jakarta Sans', weight: '600' } }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#a78bfa', font: { size: 11, weight: '600' } },
+                            grid: { color: 'rgba(186, 104, 200, 0.1)' }
+                        },
+                        y: {
+                            min: 0,
+                            max: 30,
+                            ticks: { color: '#a78bfa', stepSize: 5 },
+                            grid: { color: 'rgba(186, 104, 200, 0.15)' },
+                            title: {
+                                display: true,
+                                text: 'Tekrar Sayısı (Max 30)',
+                                color: '#f59e0b',
+                                font: { size: 12, weight: '700' }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function exportToPDF() {
+            const element = document.getElementById('pdfExportArea');
+            const pdfHeader = document.getElementById('pdfHeaderTitle');
+            const pdfSubtitle = document.getElementById('pdfDateSubtitle');
+
+            pdfHeader.style.display = 'block';
+            pdfSubtitle.textContent = `Rapor Tarihi: ${new Date().toLocaleDateString('tr-TR')} ${new Date().toLocaleTimeString('tr-TR')}`;
+
+            document.querySelectorAll('.no-pdf').forEach(el => el.style.display = 'none');
+
+            const opt = {
+                margin:       [10, 10, 10, 10],
+                filename:     'Emre_Karaaslan_Kuran_Talim_Gecmis_Raporu.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                pdfHeader.style.display = 'none';
+                document.querySelectorAll('.no-pdf').forEach(el => el.style.display = '');
+            });
+        }
+
+        function exportBackup() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db));
+            const dlAnchor = document.createElement('a');
+            dlAnchor.setAttribute("href", dataStr);
+            dlAnchor.setAttribute("download", `Emre_Karaaslan_Kuran_Talim_Yedek_${formatDateKey(new Date())}.json`);
+            document.body.appendChild(dlAnchor);
+            dlAnchor.click();
+            dlAnchor.remove();
+        }
+
+        function importBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported && (Array.isArray(imported.records) || Array.isArray(imported.notes))) {
+                        if (useFirebase) {
+                            if (imported.records) {
+                                imported.records.forEach(rec => firestoreDB.collection("kuran_talim_records").add(rec));
+                            }
+                            if (imported.notes) {
+                                imported.notes.forEach(note => firestoreDB.collection("kuran_daily_notes").add(note));
+                            }
+                            if (imported.profilePhoto) {
+                                firestoreDB.collection("kuran_settings").doc("profile").set({ photo: imported.profilePhoto });
+                            }
+                        } else {
+                            db = imported;
+                            if (!db.notes) db.notes = [];
+                            if (!db.records) db.records = [];
+                            saveDatabase();
+                        }
+                        alert("Geçmiş verileriniz başarıyla içe aktarıldı!");
+                    } else {
+                        alert("Geçersiz yedek dosyası!");
+                    }
+                } catch(err) {
+                    alert("Yedek dosyası okunurken hata oluştu!");
+                }
+            };
+            reader.readAsText(file);
+        }
+    </script>
+</body>
+</html>
