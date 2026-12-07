@@ -831,6 +831,18 @@ body:has(#hafizDialog[open]){overflow:hidden}
 #mapDetail button{min-width:0;min-height:0;line-height:1;font-size:clamp(4px,min(calc(48cqw / var(--columns,64)),3.9cqh),20px)}
 .map-nav button[aria-pressed=true]{background:var(--primary);color:white}
 @media(max-height:500px){#hafizDialog p{margin:2px 0}.map-nav{margin:2px 0}.map-nav button,#hideMap{min-height:26px;padding:2px 8px}}
+#printedMap{display:none}
+.print-actions{display:flex;align-items:center;gap:6px}
+#printMap{background:var(--primary);color:white;border:0;border-radius:8px;padding:8px 12px;min-height:38px;font-weight:bold}
+@page hafiz{size:A4 landscape;margin:10mm}
+@media print{
+  body:has(#hafizDialog[open]){page:hafiz;display:block!important;margin:0!important;padding:0!important;height:auto!important;min-height:0!important;overflow:visible!important;background:white!important}
+  body:has(#hafizDialog[open]) > :not(#printedMap),#hafizDialog[open]::backdrop{display:none!important}
+  body:has(#hafizDialog[open]) #printedMap{display:block!important;page:hafiz;color:#161616;background:white;font:11pt Arial,sans-serif;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  #printedMap h1{font:700 20pt Arial,sans-serif;margin:2mm 0}
+  #printedMap p{margin:3mm 0}
+  #printedCells{display:block;width:100%;height:auto;max-height:134mm;margin:5mm auto}
+}
 </style>
 </head>
 <body>
@@ -1022,11 +1034,17 @@ body:has(#hafizDialog[open]){overflow:hidden}
 </div>
 
 <dialog id="hafizDialog" aria-labelledby="mapTitle">
-  <header class="map-heading"><h2 id="mapTitle">HAFIZ · Sayfa panosu</h2><button id="hideMap" autofocus>Kapat ×</button></header>
+  <header class="map-heading"><h2 id="mapTitle">HAFIZ · Sayfa panosu</h2><div class="print-actions"><button type="button" id="printMap">PDF / A4 Yazdır</button><button id="hideMap" autofocus>Kapat ×</button></div></header>
   <p>Bir sayıya dokunarak cüzdeki kaydı açın. <span class="map-key">Okunan sayfa</span></p>
   <div class="map-nav" aria-label="Harfe git"></div>
   <div class="map-scroll"><div id="mapDetail"></div></div>
 </dialog>
+<section id="printedMap" aria-label="Hafızlık panosu çıktısı">
+  <h1>Emre Karaaslan · Hafızlık Panosu</h1>
+  <p id="printedMapInfo"></p>
+  <svg id="printedCells" xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 2050 940" role="img" aria-label="HAFIZ şeklinde 604 sayfalık takip panosu"></svg>
+  <p><b style="color:#a41630">■ Kırmızı hücre</b> · En az bir okuma kaydı bulunan sayfa</p>
+</section>
 
 <!-- MODAL: CÜZ & KUR'AN GENEL DETAY GEÇMİŞİ -->
 <div class="modal-overlay" id="historyModal">
@@ -1993,6 +2011,25 @@ body:has(#hafizDialog[open]){overflow:hidden}
         mapDialog.showModal();
         fitMap(window.innerWidth < 1000 ? 0 : -1);
     };
+    function prepareMapPrint() {
+        if (!mapDialog.open) return;
+        const svg = document.getElementById('printedCells');
+        const content = document.createDocumentFragment();
+        let count = 0;
+        for (const [x,y,page] of mapCells) {
+            const marked = mapNodes.get(page).group.classList.contains('done');
+            if (marked) count++;
+            const cell = document.createElementNS(svg.namespaceURI,'g');
+            cell.setAttribute('transform','translate('+x*32+' '+y*52+')');
+            cell.innerHTML = '<rect width="32" height="52" stroke="#49413b" stroke-width="1.2" fill="'+(marked?'#ac1935':'white')+'"/>'+
+                '<text x="16" y="31" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" font-weight="bold" fill="'+(marked?'white':'#161616')+'">'+page+'</text>';
+            content.append(cell);
+        }
+        svg.replaceChildren(content);
+        document.getElementById('printedMapInfo').textContent = new Date().toLocaleDateString('tr-TR')+'  ·  '+count+' / 604 sayfa okundu';
+    }
+    window.addEventListener('beforeprint',prepareMapPrint);
+    document.getElementById('printMap').onclick = () => { prepareMapPrint(); window.print(); };
     document.getElementById('hideMap').onclick = () => mapDialog.close();
     mapDetail.onclick = e => {
         const page = Number(e.target.dataset.page);
